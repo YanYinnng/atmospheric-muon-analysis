@@ -68,6 +68,21 @@ def fit_intervals(time_ms, x_max, n_bins=200, skip_bins=0):
     }
 
 
+def exponential_tail_mle(gaps_ms, start_ms):
+    """Count retained intervals and estimate the exponential tail rate [Hz].
+
+    Conditional on a gap >= start_ms, its excess over start_ms is exponential.
+    Use all retained gaps, including those beyond the histogram's upper edge.
+    """
+    if not np.isfinite(start_ms) or start_ms < 0:
+        raise ValueError("start_ms must be finite and non-negative")
+    gaps = np.asarray(gaps_ms, dtype=float)
+    excess = gaps[gaps >= start_ms] - start_ms
+    if excess.size == 0 or excess.sum() == 0:
+        raise ValueError("a finite rate requires at least one gap above start_ms")
+    return excess.size, 1000.0 / excess.mean()
+
+
 def slave_fraction_above(master_mv, slave_mv, thresholds):
     """Ratio (# slave events with V >= v) / (# master events with V >= v), with a binomial error."""
     n_master = np.array([(master_mv >= v).sum() for v in thresholds])

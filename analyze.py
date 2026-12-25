@@ -13,6 +13,7 @@ from muon.io import load_run
 
 ROOT_DIR = Path(__file__).resolve().parent
 THRESHOLDS = np.arange(10, 26, 1.0)  # same scan range as the original analysis
+TAIL_STARTS_MS = (10, 15, 20, 25, 30, 40, 60, 80, 100)
 
 
 def analyze_run(run, cut_mv, fig_dir):
@@ -47,8 +48,10 @@ def analyze_run(run, cut_mv, fig_dir):
     m, s = events["master"]["sipm_mv"], events["slave"]["sipm_mv"]
     ratio, ratio_err = stats.slave_fraction_above(m, s, THRESHOLDS)
     plots.plot_spectrum(m, s, THRESHOLDS, ratio, ratio_err, cut_mv, fig_dir / f"{run}_spectrum.png")
+    gaps = np.diff(events["master"]["time_ms"])
+    tail = {t: stats.exponential_tail_mle(gaps, t) for t in TAIL_STARTS_MS}
     scan = {"run": run, "best_mv": THRESHOLDS[np.argmax(ratio)],
-            "ratio": ratio, "err": ratio_err}
+            "ratio": ratio, "err": ratio_err, "master_tail": tail}
     return rows, scan
 
 
@@ -64,6 +67,17 @@ def write_summary(rows, scans, path):
         lines.append(f"| {v:g} | " + " | ".join(f"{s['ratio'][i]:.3f} +/- {s['err'][i]:.3f}" for s in scans) + " |")
     lines.append("")
     lines += [f"- {s['run']}: maximum at {s['best_mv']:g} mV" for s in scans]
+    lines += ["", "## Unbinned exponential tail fits", "",
+              "Master timestamps before voltage cuts. For each start t0, retain gaps >= t0 "
+              "and compute 1000 / mean(gap_ms - t0_ms). The samples overlap."]
+    for scan in scans:
+        tail = scan["master_tail"]
+        lines += ["", f"### {scan['run']} master", "",
+                  "| t0 [ms] | Retained gaps | Rate [Hz] |", "|---:|---:|---:|"]
+        lines += [f"| {t} | {count} | {rate:.6f} |" for t, (count, rate) in tail.items()]
+        rates = [rate for count, rate in tail.values()]
+        spread = (max(rates) - min(rates)) / tail[20][1]
+        lines += ["", f"Rate range divided by the 20 ms estimate: {spread:.3%}."]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

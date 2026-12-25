@@ -30,3 +30,39 @@
 
 - run1: maximum at 18 mV
 - run2: maximum at 25 mV
+
+## Unbinned exponential tail fits
+
+Master timestamps before voltage cuts. For each start t0, retain gaps >= t0 and compute 1000 / mean(gap_ms - t0_ms). The samples overlap.
+
+### run1 master
+
+| t0 [ms] | Retained gaps | Rate [Hz] |
+|---:|---:|---:|
+| 10 | 35094 | 5.074667 |
+| 15 | 34229 | 5.076485 |
+| 20 | 33346 | 5.072325 |
+| 25 | 32468 | 5.065202 |
+| 30 | 31633 | 5.061088 |
+| 40 | 30164 | 5.076449 |
+| 60 | 27244 | 5.073546 |
+| 80 | 24576 | 5.063736 |
+| 100 | 22283 | 5.079344 |
+
+Rate range divided by the 20 ms estimate: 0.360%.
+
+### run2 master
+
+| t0 [ms] | Retained gaps | Rate [Hz] |
+|---:|---:|---:|
+| 10 | 19047 | 2.015827 |
+| 15 | 18847 | 2.014837 |
+| 20 | 18664 | 2.015470 |
+| 25 | 18483 | 2.016126 |
+| 30 | 18292 | 2.015489 |
+| 40 | 17916 | 2.014179 |
+| 60 | 17213 | 2.014632 |
+| 80 | 16586 | 2.021085 |
+| 100 | 15951 | 2.023877 |
+
+Rate range divided by the 20 ms estimate: 0.481%.

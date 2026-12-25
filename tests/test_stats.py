@@ -51,6 +51,28 @@ class IntervalFit(unittest.TestCase):
         self.assertLess(without["rate_hz"], 4.85)
 
 
+class ExponentialTailMLE(unittest.TestCase):
+    def test_includes_boundary_and_subtracts_start(self):
+        count, rate = stats.exponential_tail_mle([9, 10, 30, 50], 10)
+        self.assertEqual(count, 3)
+        self.assertAlmostEqual(rate, 50.0)
+
+    def test_invalid_start_or_no_positive_excess(self):
+        for start in (-1, 20, 30):
+            with self.subTest(start=start), self.assertRaises(ValueError):
+                stats.exponential_tail_mle([10, 20], start)
+
+    def test_run1_master_sensitivity(self):
+        gaps = np.diff(load_run("run1")["master"]["time_ms"])
+        starts = (10, 15, 20, 25, 30, 40, 60, 80, 100)
+        fits = [stats.exponential_tail_mle(gaps, t) for t in starts]
+        self.assertEqual(fits[2][0], 33346)
+        rates = [rate for _, rate in fits]
+        np.testing.assert_allclose(rates, [5.075, 5.076, 5.072, 5.065, 5.061,
+                                          5.076, 5.074, 5.064, 5.079], atol=0.0005)
+        self.assertLess(np.ptp(rates) / rates[2], 0.004)
+
+
 class ThresholdScan(unittest.TestCase):
     def test_ratio(self):
         master = np.array([10, 12, 14, 16, 18, 20])
